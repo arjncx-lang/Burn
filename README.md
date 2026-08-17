@@ -1,87 +1,65 @@
-# Burn: Free Simple Step Tracker for Android (APK)
+# Burn
 
-**Burn** is a **free step tracker for Android**. It is a **simple step tracker**, a **pedometer**, and a **step counter APK** you can download from **GitHub**. No Play Store account. No ads. No login.
+**Free, simple step tracker for Android.** Open source pedometer. Download the APK from GitHub. No ads, no account, works offline.
 
-Search-friendly names for the same app: **free step tracker Android**, **simple pedometer APK**, **open source step counter GitHub**, **offline walking tracker**.
+If you want a walker that only counts steps, this is it.
 
 <p align="center">
-  <a href="https://github.com/arjncx-lang/Burn/releases/latest"><strong>Download Burn APK (latest release)</strong></a>
+  <a href="https://github.com/arjncx-lang/Burn/releases/latest"><strong>Download APK</strong></a>
   ·
-  <a href="https://arjncx-lang.github.io/Burn/">Website</a>
+  <a href="https://arjncx-lang.github.io/Burn/">Site</a>
+  ·
+  <a href="https://arjncx-lang.github.io/Burn/faq.html">FAQ</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/steps.png" width="260" alt="Free simple step tracker for Android showing daily steps, timer, and walking goal" />
-  <img src="docs/screenshots/history.png" width="260" alt="Android step tracker history APK with daily weekly monthly step counts" />
-  <img src="docs/screenshots/settings.png" width="260" alt="Simple GitHub step tracker for Android settings dark mode and backup" />
+  <img src="docs/screenshots/steps.png" width="260" alt="Burn free Android step tracker showing daily steps and walk timer" />
+  <img src="docs/screenshots/history.png" width="260" alt="Burn step history by day week and month" />
+  <img src="docs/screenshots/settings.png" width="260" alt="Burn settings with dark mode and backup" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/arjncx-lang/Burn/releases/latest"><img src="https://img.shields.io/github/v/release/arjncx-lang/Burn?label=free%20android%20apk&color=7c3aed" alt="Download free step tracker APK for Android" /></a>
-  <img src="https://img.shields.io/badge/android-step%20tracker-111111" alt="Android step tracker" />
-  <img src="https://img.shields.io/badge/pedometer-apk-7c3aed" alt="Pedometer APK" />
-  <img src="https://img.shields.io/badge/open%20source-github-2ea44f" alt="Open source on GitHub" />
+  <a href="https://github.com/arjncx-lang/Burn/releases/latest"><img src="https://img.shields.io/github/v/release/arjncx-lang/Burn?label=apk&color=7c3aed" alt="Latest Burn APK release" /></a>
+  <img src="https://img.shields.io/badge/android-8%2B-111111" alt="Android 8 or newer" />
+  <img src="https://img.shields.io/badge/ads-none-2ea44f" alt="No ads" />
 </p>
 
-## Free step tracker for Android
+## Why this exists
 
-Burn is an **open source step tracker for Android** built in Kotlin. Install the **APK** from this GitHub repo and start counting steps the same day.
+Play Store step apps are loud. Other GitHub pedometers are good, but most still add streaks, coins, or extra charts. Burn was cut down on purpose: **Steps** and **Settings**. Built by Arjun (formerly named Bulk) for people who just want to walk, including older adults.
 
-It is made for people who want a **simple step tracker**, not a social network. Older adults and anyone who just wants a **pedometer APK** can use it without a tutorial.
+- Counts in the background and after reboot
+- Ring, timer (`HH:MM:SS`), km, kcal
+- Day / week / month history
+- Pitch-black theme
+- A health line each time you open Steps (heart, blood pressure, sugar, joints)
+- After 4,000 steps: *Ahead of N% of people today* (a typical-day estimate, not other users)
+- JSON backup. Nothing uploaded.
 
-- Free to download and use
-- Works **offline** (on-device step sensor)
-- **No ads**, no analytics, no account
-- Background step counting and reboot recovery
-- Daily goal, distance, calories, `HH:MM:SS` walk timer
-- Day / week / month **step history**
-- Pitch-black dark mode
-- JSON backup export and import
+## Download the APK
 
-## Download the Android APK
+From **[Releases](https://github.com/arjncx-lang/Burn/releases/latest)**:
 
-Get the **latest free step tracker APK** from **[Releases](https://github.com/arjncx-lang/Burn/releases/latest)**.
-
-| File | Who it is for |
+| File | Pick this when |
 |---|---|
-| [**Burn-1.4.apk**](https://github.com/arjncx-lang/Burn/releases/latest) | **Universal Android APK.** Install this on any phone. |
-| [**Burn-1.4-arm64.apk**](https://github.com/arjncx-lang/Burn/releases/latest) | Smaller APK for 64-bit Android phones |
+| **Burn-1.4.apk** | Any Android 8+ phone. Default. |
+| **Burn-1.4-arm64.apk** | 64-bit phone and you want the smaller file |
 
-This is a **sideload APK** (install outside Google Play). Android will ask you to allow install from the browser or Files app. That is normal for a **GitHub Android APK**.
+Install steps: [arjncx-lang.github.io/Burn/download.html](https://arjncx-lang.github.io/Burn/download.html)
 
-**Needs:** Android 8.0 or newer, a step sensor, and Activity Recognition permission.
+Android will warn that the file is outside Play Store. Allow that source once. Needs a step sensor and activity permission.
 
-Website: [arjncx-lang.github.io/Burn](https://arjncx-lang.github.io/Burn/)
+## How a walk works
 
-## Simple step tracker (how it works)
+1. Tap **Start Walking**.
+2. Keep the phone on you.
+3. Tap **Stop & Save**.
 
-1. Install the **step tracker APK**.
-2. Open **Burn** and tap **Start Walking**.
-3. Keep the phone on you. The **Android pedometer** counts in the background.
-4. Tap **Stop & Save**. The session stays on the device.
+## Compared to other trackers
 
-After **4,000 steps**, Burn also shows how you compare to a typical day: *Ahead of N% of people today.* Until then you see a short health line (heart, blood pressure, sugar, knees, sleep).
+Honest write-up: [compare page](https://arjncx-lang.github.io/Burn/compare.html). Short version: Play Store apps often have ads. FOSS apps like Stepsy are more complete. Burn is the thin GitHub APK.
 
-## Why people search for this
-
-| If you searched | Burn is |
-|---|---|
-| free step tracker for android | Yes. Free APK, no subscription. |
-| simple step tracker for android | Yes. Steps and Settings only. |
-| github step tracker for android | Yes. Source and APK on GitHub. |
-| step tracker apk / pedometer apk | Yes. Signed release APKs. |
-| open source pedometer | Yes. Kotlin / Jetpack Compose. |
-| step counter no ads | Yes. Offline, no ads, no login. |
-
-## Screens
-
-**Steps.** Home screen of this **free Android step counter**: ring to the daily goal, live count, timer, km, kcal.
-
-**History.** Daily, weekly, and monthly steps. Totals, best day, average.
-
-**Settings.** Dark mode, compact play/pause, export/import backup.
-
-## Build the APK from GitHub
+## Build
 
 ```bash
 git clone https://github.com/arjncx-lang/Burn.git
@@ -89,39 +67,12 @@ cd Burn
 ./gradlew :app:assembleDebug
 ```
 
-Release signing uses a local keystore (not in the repo).
+Release signing uses a local keystore, not this repo.
 
 ## Privacy
 
-A **private step tracker**. Steps and goals never leave the phone. No ads. No tracking. No account.
-
-## FAQ: Android step tracker APK
-
-**Is Burn a free step tracker for Android?**  
-Yes. Download the APK from GitHub Releases. No fee, no in-app shop.
-
-**Is there a simple step tracker without an account?**  
-Yes. Burn has no signup. Open it and walk.
-
-**Can I install a step tracker APK from GitHub?**  
-Yes. Use [Burn 1.4](https://github.com/arjncx-lang/Burn/releases/latest). Allow install from that source when Android asks.
-
-**Is this an open source pedometer?**  
-Yes. The full Android app source is in this repository.
-
-**Does it work offline?**  
-Yes. It uses the phone step sensor. No internet is required to count steps.
-
-**Does it have ads?**  
-No.
-
-## Keywords
-
-free step tracker for android, simple step tracker for android, github step tracker for android, step tracker apk, pedometer apk, android pedometer, step counter apk, walking tracker android, open source step tracker, offline step counter, no ads pedometer, free walking app apk
+Steps stay on the phone. No ads. No analytics. No login.
 
 ## Author
 
 **Arjun**
-
-Repo: [github.com/arjncx-lang/Burn](https://github.com/arjncx-lang/Burn)  
-Formerly *Bulk*. Same **simple Android step tracker**, clearer name.
