@@ -12,7 +12,7 @@ data class StepEntry(
     val steps: Int,
     val distanceMeters: Float = 0f,
     val durationMs: Long = 0L,
-    val source: String = "sensor"   // "sensor" | "manual"
+    val source: String = "sensor"
 )
 
 data class DayStepSummary(
@@ -39,11 +39,6 @@ class StepRepository(private val context: Context) {
         val list = loadAll().toMutableList()
         list.add(0, entry)
         persist(list)
-    }
-
-    fun addManual(dateKey: String, steps: Int) {
-        addEntry(StepEntry(id = System.currentTimeMillis(), dateKey = dateKey,
-            steps = steps, source = "manual"))
     }
 
     fun updateEntry(updated: StepEntry) {

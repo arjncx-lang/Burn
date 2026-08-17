@@ -17,9 +17,7 @@ class StepTrackerService : Service(), SensorEventListener {
         const val NOTIF_ID     = 42
         const val ACTION_PAUSE = "com.example.bulk.PAUSE"
         const val ACTION_STOP  = "com.example.bulk.STOP"
-        const val ACTION_ADD   = "com.example.bulk.ADD_STEPS"
         const val ACTION_RESET = "com.example.bulk.RESET"
-        const val EXTRA_STEPS  = "extra_steps"
 
         private val _steps       = MutableStateFlow(0)
         val steps       = _steps.asStateFlow()
@@ -97,7 +95,6 @@ class StepTrackerService : Service(), SensorEventListener {
             intent == null               -> restoreOrStart()   // system restarted after kill
             intent.action == ACTION_PAUSE -> togglePause()
             intent.action == ACTION_STOP  -> stopSession()
-            intent.action == ACTION_ADD   -> manualAdjust(intent.getIntExtra(EXTRA_STEPS, 0))
             intent.action == ACTION_RESET -> resetToday()
             else                          -> startSession()    // user tapped Start (action is null)
         }
@@ -224,16 +221,6 @@ class StepTrackerService : Service(), SensorEventListener {
         StepTrackerWatchdog.cancel(this)
         StepTrackerRestartReceiver.cancelHeartbeat(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
-    }
-
-    private fun manualAdjust(delta: Int) {
-        if (delta == 0) return
-        val repo = StepRepository(this)
-        repo.addManual(todayKey, delta)
-        todayBase = repo.todayTotal()
-        _steps.value = (todayBase + sessionSensorSteps).coerceAtLeast(0)
-        saveState()
-        updateNotification()
     }
 
     private fun resetToday() {

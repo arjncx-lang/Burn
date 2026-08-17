@@ -24,8 +24,8 @@ android {
         applicationId = "com.example.bulk"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 5
+        versionName = "1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -43,9 +43,11 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            // Gradual R8 (optimization.enable) crashes WorkManager at launch:
+            // "Failed to create an instance of class WorkDatabase.canonicalName"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.getByName("release")
         }
     }

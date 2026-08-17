@@ -9,7 +9,10 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+**/build
 /captures
+/dist
+docs/screenshots/mock/
 .externalNativeBuild
 .cxx
 local.properties

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Bulk"
+rootProject.name = "Burn"
 include(":app")

@@ -8,7 +8,7 @@ import org.json.JSONObject
 
 /**
  * Full-app backup as a single JSON document.
- * Import always MERGES: entries/logs are deduplicated by id, settings are overwritten.
+ * Import always MERGES: entries are deduplicated by id, settings are overwritten.
  */
 object BackupManager {
 
@@ -21,21 +21,10 @@ object BackupManager {
                 })
             }
         }
-        val workouts = JSONArray().apply {
-            WorkoutRepository(ctx).loadAll().forEach { l ->
-                put(JSONObject().apply {
-                    put("id", l.id); put("date", l.dateKey); put("ts", l.timestamp)
-                    put("ex", l.exercise); put("type", l.type); put("sets", l.sets)
-                    put("reps", l.reps); put("wkg", l.weightKg.toDouble())
-                    put("dur", l.durationMin); put("notes", l.notes)
-                })
-            }
-        }
         val root = JSONObject().apply {
-            put("app", "bulk"); put("version", 1)
+            put("app", "bulk"); put("version", 2)
             put("exportedAt", System.currentTimeMillis())
             put("steps", steps)
-            put("workouts", workouts)
             put("settings", JSONObject().apply { put("dailyGoal", SectionState.dailyGoal) })
         }
         ctx.contentResolver.openOutputStream(uri, "wt")?.use {
@@ -43,8 +32,8 @@ object BackupManager {
         } != null
     }.getOrDefault(false)
 
-    /** Returns "steps added, workouts added" counts, or null if the file was invalid. */
-    fun import(ctx: Context, uri: Uri): Pair<Int, Int>? = runCatching {
+    /** Returns steps added, or null if the file was invalid. */
+    fun import(ctx: Context, uri: Uri): Int? = runCatching {
         val raw = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: return null
         val root = JSONObject(raw)
@@ -58,19 +47,10 @@ object BackupManager {
             }
         } ?: emptyList()
 
-        val logs = root.optJSONArray("workouts")?.let { arr ->
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                WorkoutLog(o.getLong("id"), o.getString("date"), o.getLong("ts"), o.getString("ex"),
-                    o.optString("type", "strength"), o.optInt("sets", 0), o.optInt("reps", 0),
-                    o.optDouble("wkg", 0.0).toFloat(), o.optInt("dur", 0), o.optString("notes", ""))
-            }
-        } ?: emptyList()
-
         root.optJSONObject("settings")?.optInt("dailyGoal", 0)?.takeIf { it >= 100 }?.let {
             SectionState.dailyGoal = it; SectionState.save(ctx)
         }
 
-        Pair(StepRepository(ctx).merge(stepEntries), WorkoutRepository(ctx).merge(logs))
+        StepRepository(ctx).merge(stepEntries)
     }.getOrNull()
 }
