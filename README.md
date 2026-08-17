@@ -2,7 +2,7 @@
 
 A quiet daily walker for Android. One ring. Your steps. A little science.
 
-Burn is for people who want to walk more — especially older adults — without gyms, workouts, or clutter. Open it, walk, and see how you are doing.
+Burn is for people who want to walk more, especially older adults, without gyms, workouts, or clutter. Open it, walk, and see how you are doing.
 
 <p align="center">
   <img src="docs/screenshots/steps.png" width="260" alt="Steps screen" />
@@ -23,7 +23,7 @@ Most step apps shout. Burn stays small.
 - **Steps only.** No workouts, no calendar, no social feed.
 - **Keeps counting** in the background, and comes back after a reboot.
 - **Pitch-black dark mode** that is easy on the eyes at night.
-- **Health lines** written for real worries — heart, blood pressure, sugar, knees, sleep. A new one each time you open the app.
+- **Health lines** written for real worries: heart, blood pressure, sugar, knees, sleep. A new one each time you open the app.
 - After **4,000 steps**, it also shows how you compare: *Ahead of 47% of people today.*
 
 ## Download
@@ -32,7 +32,7 @@ Get the signed release APK from **[Releases](https://github.com/arjncx-lang/Burn
 
 | File | What it is |
 |---|---|
-| `Burn-1.4.apk` | Universal build — install this on any phone |
+| `Burn-1.4.apk` | Universal build. Install this on any phone. |
 | `Burn-1.4-arm64.apk` | Smaller build for most modern phones |
 
 Android may warn that the app is from outside Play Store. That is normal for a direct APK. Allow install from the browser or Files app.
@@ -41,11 +41,11 @@ Android may warn that the app is from outside Play Store. That is normal for a d
 
 ## What’s on the screens
 
-**Steps** — the home screen. A ring to today’s goal, live step count, timer in `HH:MM:SS`, distance and calories. Start walking. Stop and save.
+**Steps.** The home screen. A ring to today's goal, live step count, timer in `HH:MM:SS`, distance and calories. Start walking. Stop and save.
 
-**History** — days, weeks, and months. Totals, best day, daily average.
+**History.** Days, weeks, and months. Totals, best day, daily average.
 
-**Settings** — pitch-black theme, compact play/pause button, export and import a JSON backup.
+**Settings.** Pitch-black theme, compact play/pause button, export and import a JSON backup.
 
 ## How a walk works
 
