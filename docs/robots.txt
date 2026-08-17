@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arjncx-lang.github.io/Burn/sitemap.xml
