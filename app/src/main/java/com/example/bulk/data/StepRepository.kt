@@ -4,11 +4,13 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 data class StepEntry(
     val id: Long,
-    val dateKey: String,        // "2026-06-29"
+    val dateKey: String,
     val steps: Int,
     val distanceMeters: Float = 0f,
     val durationMs: Long = 0L,
@@ -27,9 +29,9 @@ data class DayStepSummary(
 class StepRepository(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("steps_v2", Context.MODE_PRIVATE)
-    private val fmt   = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-    fun todayKey(): String = fmt.format(Date())
+    fun todayKey(): String = synchronized(fmt) { fmt.format(Date()) }
 
     fun todayTotal(): Int = entriesFor(todayKey()).sumOf { it.steps }
 
@@ -41,28 +43,15 @@ class StepRepository(private val context: Context) {
         persist(list)
     }
 
-    fun updateEntry(updated: StepEntry) {
-        persist(loadAll().map { if (it.id == updated.id) updated else it })
-    }
-
-    fun deleteEntry(id: Long) {
-        persist(loadAll().filter { it.id != id })
-    }
-
-    fun deleteAllForDate(dateKey: String) {
-        persist(loadAll().filter { it.dateKey != dateKey })
-    }
-
     /** Merge imported entries: existing ids win, new ids are added. Returns count added. */
     fun merge(imported: List<StepEntry>): Int {
         val existing = loadAll()
-        val ids = existing.map { it.id }.toHashSet()
+        val ids = HashSet<Long>(existing.size)
+        existing.forEach { ids.add(it.id) }
         val fresh = imported.filter { it.id !in ids }
         if (fresh.isNotEmpty()) persist((existing + fresh).sortedByDescending { it.id })
         return fresh.size
     }
-
-    // ── Aggregations ─────────────────────────────────────────────────────────
 
     fun groupByDay(): List<DayStepSummary> =
         loadAll()
@@ -70,49 +59,49 @@ class StepRepository(private val context: Context) {
             .entries.sortedByDescending { it.key }
             .map { (key, entries) -> DayStepSummary(key, entries.sumOf { it.steps }, entries) }
 
-    /** Last 7 calendar days oldest-first, zero-filled for missing days. */
-    fun last7Days(): List<DayStepSummary> {
-        val all = groupByDay().associateBy { it.dateKey }
-        val cal = Calendar.getInstance()
-        return (6 downTo 0).reversed().map { offset ->
-            val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }
-            val key = fmt.format(c.time)
-            all[key] ?: DayStepSummary(key, 0, emptyList())
-        }
-    }
-
-    /** Last 4 complete weeks (Sun-Sat), oldest-first. */
+    /** Four rolling 7-day windows, oldest first. */
     fun last4Weeks(): List<Pair<String, Int>> {
         val byDay = groupByDay().associateBy { it.dateKey }
-        return (3 downTo 0).reversed().map { wAgo ->
-            val label = if (wAgo == 0) "This Wk" else "–${wAgo}W"
-            val total = (0..6).sumOf { d ->
-                val c = Calendar.getInstance().apply { add(Calendar.WEEK_OF_YEAR, -wAgo); add(Calendar.DAY_OF_WEEK, -d) }
-                byDay[fmt.format(c.time)]?.totalSteps ?: 0
+        return (3 downTo 0).map { wAgo ->
+            val end = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -7 * wAgo) }
+            val total = (0 until 7).sumOf { d ->
+                val c = end.clone() as Calendar
+                c.add(Calendar.DAY_OF_YEAR, -d)
+                byDay[keyOf(c.time)]?.totalSteps ?: 0
             }
-            Pair(label, total)
+            val label = when (wAgo) {
+                0 -> "This"
+                1 -> "-1w"
+                else -> "-${wAgo}w"
+            }
+            label to total
         }
     }
 
-    // ── Storage ───────────────────────────────────────────────────────────────
-
     fun loadAll(): List<StepEntry> {
-        migrateV1IfNeeded()
-        val raw = prefs.getString("entries", "[]") ?: "[]"
-        return try {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                StepEntry(
-                    id             = o.getLong("id"),
-                    dateKey        = o.getString("date"),
-                    steps          = o.getInt("steps"),
-                    distanceMeters = o.optDouble("dist", 0.0).toFloat(),
-                    durationMs     = o.optLong("dur", 0L),
-                    source         = o.optString("src", "sensor")
-                )
+        synchronized(cacheLock) {
+            cache?.let { return it }
+            migrateV1IfNeeded()
+            val raw = prefs.getString("entries", "[]") ?: "[]"
+            val parsed = try {
+                val arr = JSONArray(raw)
+                List(arr.length()) { i ->
+                    val o = arr.getJSONObject(i)
+                    StepEntry(
+                        id = o.getLong("id"),
+                        dateKey = o.getString("date"),
+                        steps = o.getInt("steps"),
+                        distanceMeters = o.optDouble("dist", 0.0).toFloat(),
+                        durationMs = o.optLong("dur", 0L),
+                        source = o.optString("src", "sensor")
+                    )
+                }
+            } catch (_: Exception) {
+                emptyList()
             }
-        } catch (e: Exception) { emptyList() }
+            cache = parsed
+            return parsed
+        }
     }
 
     private fun persist(entries: List<StepEntry>) {
@@ -125,9 +114,9 @@ class StepRepository(private val context: Context) {
             })
         }
         prefs.edit().putString("entries", arr.toString()).apply()
+        synchronized(cacheLock) { cache = entries }
     }
 
-    // Migrate old WalkRepository data (walk_history / sessions) into this schema
     private fun migrateV1IfNeeded() {
         if (prefs.getBoolean("migrated_v1", false)) return
         prefs.edit().putBoolean("migrated_v1", true).apply()
@@ -135,34 +124,44 @@ class StepRepository(private val context: Context) {
             val old = context.getSharedPreferences("walk_history", Context.MODE_PRIVATE)
             val raw = old.getString("sessions", null) ?: return
             val arr = JSONArray(raw)
-            val entries = (0 until arr.length()).map { i ->
+            val entries = List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
-                val date = fmt.format(Date(o.getLong("startTime")))
+                val date = synchronized(fmt) { fmt.format(Date(o.getLong("startTime"))) }
                 StepEntry(
-                    id             = o.getLong("id"),
-                    dateKey        = date,
-                    steps          = o.getInt("steps"),
+                    id = o.getLong("id"),
+                    dateKey = date,
+                    steps = o.getInt("steps"),
                     distanceMeters = o.getDouble("dist").toFloat(),
-                    durationMs     = o.getLong("dur"),
-                    source         = "sensor"
+                    durationMs = o.getLong("dur"),
+                    source = "sensor"
                 )
             }
-            if (entries.isNotEmpty()) persist(entries)
+            if (entries.isNotEmpty()) {
+                cache = null
+                persist(entries)
+            }
         } catch (_: Exception) { }
+    }
+
+    private fun keyOf(date: Date): String = synchronized(fmt) { fmt.format(date) }
+
+    companion object {
+        private val cacheLock = Any()
+        @Volatile private var cache: List<StepEntry>? = null
     }
 }
 
 private fun friendlyDate(key: String): String {
     return try {
-        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val d = fmt.parse(key) ?: return key
         val today = fmt.format(Date())
         val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
         val yesterday = fmt.format(cal.time)
         when (key) {
-            today     -> "Today"
+            today -> "Today"
             yesterday -> "Yesterday"
-            else      -> SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(d)
+            else -> SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(d)
         }
     } catch (_: Exception) { key }
 }
