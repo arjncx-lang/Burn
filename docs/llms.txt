@@ -7,7 +7,7 @@ Burn (by Arjun, formerly Bulk) is a steps-only Android walker. Install the signe
 ## Site
 
 - [Home](https://arjncx-lang.github.io/Burn/): what the app is
-- [Download APK](https://arjncx-lang.github.io/Burn/download.html): Burn-1.6.apk install steps
+- [Download APK](https://arjncx-lang.github.io/Burn/download.html): Burn-1.4.apk install steps
 - [Compare](https://arjncx-lang.github.io/Burn/compare.html): vs Play Store and other FOSS pedometers
 - [FAQ](https://arjncx-lang.github.io/Burn/faq.html)
 - [Source](https://github.com/arjncx-lang/Burn)

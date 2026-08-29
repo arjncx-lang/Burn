@@ -1,4 +1,0 @@
--keep class com.example.bulk.StepTrackerService { *; }
--keep class com.example.bulk.StepTrackerAlarmReceiver { *; }
--keep class com.example.bulk.StepTrackerLifecycleReceiver { *; }
--keep class com.example.bulk.BurnApp { *; }

@@ -42,8 +42,8 @@ From **[Releases](https://github.com/arjncx-lang/Burn/releases/latest)**:
 
 | File | Pick this when |
 |---|---|
-| **Burn-1.6.apk** | Any Android 8+ phone. Default. |
-| **Burn-1.6-arm64.apk** | 64-bit phone and you want the smaller file |
+| **Burn-1.4.apk** | Any Android 8+ phone. Default. |
+| **Burn-1.4-arm64.apk** | 64-bit phone and you want the smaller file |
 
 Install steps: [arjncx-lang.github.io/Burn/download.html](https://arjncx-lang.github.io/Burn/download.html)
 

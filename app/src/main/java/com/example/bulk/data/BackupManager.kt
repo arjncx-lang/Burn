@@ -22,13 +22,10 @@ object BackupManager {
             }
         }
         val root = JSONObject().apply {
-            put("app", "burn"); put("version", 2)
+            put("app", "bulk"); put("version", 2)
             put("exportedAt", System.currentTimeMillis())
             put("steps", steps)
-            put("settings", JSONObject().apply {
-                put("dailyGoal", SectionState.dailyGoal)
-                put("heightCm", SectionState.heightCm)
-            })
+            put("settings", JSONObject().apply { put("dailyGoal", SectionState.dailyGoal) })
         }
         ctx.contentResolver.openOutputStream(uri, "wt")?.use {
             it.write(root.toString(2).toByteArray())
@@ -40,8 +37,7 @@ object BackupManager {
         val raw = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
             ?: return null
         val root = JSONObject(raw)
-        val appId = root.optString("app")
-        if (appId != "burn" && appId != "bulk") return null
+        if (root.optString("app") != "bulk") return null
 
         val stepEntries = root.optJSONArray("steps")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -51,10 +47,8 @@ object BackupManager {
             }
         } ?: emptyList()
 
-        root.optJSONObject("settings")?.let { s ->
-            s.optInt("dailyGoal", 0).takeIf { it >= 100 }?.let { SectionState.dailyGoal = it }
-            s.optInt("heightCm", -1).takeIf { it in 0..250 }?.let { SectionState.heightCm = it }
-            SectionState.save(ctx)
+        root.optJSONObject("settings")?.optInt("dailyGoal", 0)?.takeIf { it >= 100 }?.let {
+            SectionState.dailyGoal = it; SectionState.save(ctx)
         }
 
         StepRepository(ctx).merge(stepEntries)
