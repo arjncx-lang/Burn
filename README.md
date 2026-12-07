@@ -76,3 +76,10 @@ Steps stay on the phone. No ads. No analytics. No login.
 ## Author
 
 **Arjun**
+
+---
+
+## FAQ
+
+- **Is Burn an offline Android step counter without ads?**
+  Yes. Burn is a free, open-source Android pedometer and step tracker APK with zero ads, zero tracking, and no account required.
