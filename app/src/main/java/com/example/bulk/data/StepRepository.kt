@@ -73,7 +73,6 @@ class StepRepository(private val context: Context) {
     /** Last 7 calendar days oldest-first, zero-filled for missing days. */
     fun last7Days(): List<DayStepSummary> {
         val all = groupByDay().associateBy { it.dateKey }
-        val cal = Calendar.getInstance()
         return (6 downTo 0).reversed().map { offset ->
             val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }
             val key = fmt.format(c.time)

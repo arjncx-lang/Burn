@@ -5,10 +5,13 @@ import android.content.Intent
 import android.hardware.*
 import android.os.*
 import androidx.core.app.NotificationCompat
+import com.example.bulk.data.StepCounterEngine
 import com.example.bulk.data.StepEntry
 import com.example.bulk.data.StepRepository
+import com.example.bulk.ui.theme.SectionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 
 class StepTrackerService : Service(), SensorEventListener {
 
@@ -39,6 +42,7 @@ class StepTrackerService : Service(), SensorEventListener {
     }
 
     private val prefs get() = getSharedPreferences("step_session_state", MODE_PRIVATE)
+    private val filterPrefs get() = getSharedPreferences("step_filter_state", MODE_PRIVATE)
 
     private var sensorManager: SensorManager? = null
     private var activeSensor: Sensor?  = null
@@ -47,8 +51,8 @@ class StepTrackerService : Service(), SensorEventListener {
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastUiUpdateMs         = 0L
 
-    private var sessionBaseline    = -1L
-    private var pauseOffset        = 0
+    private var lastRawSensorValue = -1L
+    private var pendingSubSteps    = 0
     private var todayBase          = 0
     private var sessionSensorSteps = 0
     private var todayKey           = ""
@@ -137,8 +141,10 @@ class StepTrackerService : Service(), SensorEventListener {
         val repo       = StepRepository(this)
         todayKey       = repo.todayKey()
         todayBase      = repo.todayTotal()
-        sessionBaseline    = -1L
-        pauseOffset        = 0
+        lastRawSensorValue = -1L
+        pendingSubSteps    = if (filterPrefs.getString("dateKey", "") == todayKey) {
+            filterPrefs.getInt("pendingSubSteps", 0)
+        } else 0
         sessionSensorSteps = 0
         _steps.value       = todayBase
         _isRunning.value   = true
@@ -164,8 +170,11 @@ class StepTrackerService : Service(), SensorEventListener {
         todayKey           = prefs.getString("todayKey", "") ?: ""
         todayBase          = prefs.getInt("todayBase", 0)
         sessionSensorSteps = prefs.getInt("sessionSensorSteps", 0)
-        sessionBaseline    = -1L
-        pauseOffset        = sessionSensorSteps
+        lastRawSensorValue = -1L
+        pendingSubSteps    = prefs.getInt(
+            "pendingSubSteps",
+            if (filterPrefs.getString("dateKey", "") == todayKey) filterPrefs.getInt("pendingSubSteps", 0) else 0
+        )
         _steps.value       = prefs.getInt("steps", 0)
         _isRunning.value   = true
         _isPaused.value    = prefs.getBoolean("isPaused", false)
@@ -191,10 +200,9 @@ class StepTrackerService : Service(), SensorEventListener {
             sensorManager?.unregisterListener(this)
             releaseWakeLock()
         } else {
-            pauseOffset       = sessionSensorSteps
-            sessionBaseline   = -1L
-            _segStartMs.value = SystemClock.elapsedRealtime()
-            _isPaused.value   = false
+            lastRawSensorValue = -1L
+            _segStartMs.value  = SystemClock.elapsedRealtime()
+            _isPaused.value    = false
             registerSensor()
             acquireWakeLock()
         }
@@ -216,7 +224,8 @@ class StepTrackerService : Service(), SensorEventListener {
         releaseWakeLock()
         _isRunning.value = false; _isPaused.value = false; _steps.value = 0
         _accActiveMs.value = 0L; _segStartMs.value = 0L
-        sessionBaseline = -1L; pauseOffset = 0; sessionSensorSteps = 0; todayBase = 0
+        lastRawSensorValue = -1L; sessionSensorSteps = 0; todayBase = 0
+        saveFilterState()
         clearState()
         StepTrackerWatchdog.cancel(this)
         StepTrackerRestartReceiver.cancelHeartbeat(this)
@@ -226,8 +235,9 @@ class StepTrackerService : Service(), SensorEventListener {
     private fun resetToday() {
         val repo = StepRepository(this)
         repo.deleteAllForDate(if (todayKey.isNotEmpty()) todayKey else repo.todayKey())
-        todayBase = 0; sessionBaseline = -1L; pauseOffset = 0; sessionSensorSteps = 0
+        todayBase = 0; lastRawSensorValue = -1L; pendingSubSteps = 0; sessionSensorSteps = 0
         _steps.value = 0
+        filterPrefs.edit().clear().apply()
         saveState()
         if (_isRunning.value) updateNotification()
     }
@@ -236,23 +246,39 @@ class StepTrackerService : Service(), SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         if (!_isRunning.value || _isPaused.value) return
-        if (usingDetector) {
+        val rawDelta = if (usingDetector) {
             // step_detector fires event.values[0] = 1.0 for every step
             if (event.sensor.type != Sensor.TYPE_STEP_DETECTOR) return
-            sessionSensorSteps++
-            _steps.value = todayBase + sessionSensorSteps
-            throttledPersist()
+            1
         } else {
             if (event.sensor.type != Sensor.TYPE_STEP_COUNTER) return
             val raw = event.values[0].toLong()
-            if (sessionBaseline < 0L) { sessionBaseline = raw; return }
-            val newSession = (pauseOffset + (raw - sessionBaseline).toInt()).coerceAtLeast(0)
-            if (newSession != sessionSensorSteps) {
-                sessionSensorSteps = newSession
-                _steps.value = todayBase + sessionSensorSteps
-                throttledPersist()
+            if (lastRawSensorValue < 0L || raw < lastRawSensorValue) {
+                lastRawSensorValue = raw
+                return
             }
+            val delta = (raw - lastRawSensorValue).toInt()
+            lastRawSensorValue = raw
+            delta
         }
+        if (rawDelta > 0) applyRawStepDelta(rawDelta)
+    }
+
+    private fun applyRawStepDelta(rawDelta: Int) {
+        val config = SectionState.readFilterConfig(this)
+        val result = StepCounterEngine.processRawSteps(
+            currentCountedTotal = todayBase + sessionSensorSteps,
+            pendingSubSteps = pendingSubSteps,
+            rawDelta = rawDelta,
+            config = config
+        )
+        val changed = result.addedCountedSteps > 0 || result.newPendingSubSteps != pendingSubSteps
+        pendingSubSteps = result.newPendingSubSteps
+        if (result.addedCountedSteps > 0) {
+            sessionSensorSteps += result.addedCountedSteps
+            _steps.value = todayBase + sessionSensorSteps
+        }
+        if (changed) throttledPersist()
     }
 
     /** Disk writes + notification re-posts at most once per second — the UI reads the StateFlow live anyway. */
@@ -289,8 +315,18 @@ class StepTrackerService : Service(), SensorEventListener {
             .putInt("steps", _steps.value)
             .putInt("todayBase", todayBase)
             .putInt("sessionSensorSteps", sessionSensorSteps)
+            .putInt("pendingSubSteps", pendingSubSteps)
             .putLong("accActiveMs", _accActiveMs.value)
             .putString("todayKey", todayKey)
+            .apply()
+        saveFilterState()
+    }
+
+    private fun saveFilterState() {
+        if (todayKey.isEmpty()) return
+        filterPrefs.edit()
+            .putString("dateKey", todayKey)
+            .putInt("pendingSubSteps", pendingSubSteps)
             .apply()
     }
 
@@ -317,7 +353,7 @@ class StepTrackerService : Service(), SensorEventListener {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setContentTitle(if (paused) "Walk Paused" else "Walking · $n steps today")
-            .setContentText("Session: $sessionSensorSteps steps · ${String.format("%.2f", distKm)} km")
+            .setContentText("Session: $sessionSensorSteps steps · ${String.format(Locale.getDefault(), "%.2f", distKm)} km")
             .setContentIntent(openPi).setOngoing(true).setSilent(true)
             .addAction(0, if (paused) "Resume" else "Pause", pausePi)
             .addAction(0, "Stop & Save", stopPi)

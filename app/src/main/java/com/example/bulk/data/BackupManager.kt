@@ -25,7 +25,13 @@ object BackupManager {
             put("app", "bulk"); put("version", 2)
             put("exportedAt", System.currentTimeMillis())
             put("steps", steps)
-            put("settings", JSONObject().apply { put("dailyGoal", SectionState.dailyGoal) })
+            put("settings", JSONObject().apply {
+                put("dailyGoal", SectionState.dailyGoal)
+                put("fakeStepsEnabled", SectionState.fakeStepsEnabled)
+                put("fakeStartSteps", SectionState.fakeStartSteps)
+                put("fakeEndSteps", SectionState.fakeEndSteps)
+                put("fakeExtraSteps", SectionState.fakeExtraSteps)
+            })
         }
         ctx.contentResolver.openOutputStream(uri, "wt")?.use {
             it.write(root.toString(2).toByteArray())
@@ -47,8 +53,15 @@ object BackupManager {
             }
         } ?: emptyList()
 
-        root.optJSONObject("settings")?.optInt("dailyGoal", 0)?.takeIf { it >= 100 }?.let {
-            SectionState.dailyGoal = it; SectionState.save(ctx)
+        root.optJSONObject("settings")?.let { s ->
+            s.optInt("dailyGoal", 0).takeIf { it >= 100 }?.let { SectionState.dailyGoal = it }
+            if (s.has("fakeStepsEnabled")) {
+                SectionState.fakeStepsEnabled = s.optBoolean("fakeStepsEnabled", false)
+            }
+            s.optInt("fakeStartSteps", -1).takeIf { it >= 0 }?.let { SectionState.fakeStartSteps = it }
+            s.optInt("fakeEndSteps", -1).takeIf { it > SectionState.fakeStartSteps }?.let { SectionState.fakeEndSteps = it }
+            s.optInt("fakeExtraSteps", -1).takeIf { it >= 1 }?.let { SectionState.fakeExtraSteps = it }
+            SectionState.save(ctx)
         }
 
         StepRepository(ctx).merge(stepEntries)
